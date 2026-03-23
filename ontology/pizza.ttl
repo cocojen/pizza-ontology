@@ -1,0 +1,687 @@
+## ============================================================
+## 피자 온톨로지 (Pizza Ontology)
+## 맨체스터 대학 Pizza Ontology를 참고하여 재구성
+## 알러겐 추론, 채식 분류, 모순 감지를 위한 학습용 온톨로지
+## ============================================================
+
+@prefix : <http://www.pizza-ontology.com/pizza#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+## ============================================================
+## 온톨로지 메타데이터
+## ============================================================
+
+<http://www.pizza-ontology.com/pizza> a owl:Ontology ;
+    rdfs:label "피자 온톨로지"@ko ;
+    rdfs:comment "토핑 기반 추론(알러지, 채식, 모순 감지)을 위한 학습용 온톨로지"@ko .
+
+## ============================================================
+## 1단계: 매운맛 수준 (Value Partition Pattern)
+##
+## 학습 포인트: Value Partition은 어떤 속성이 가질 수 있는 값을
+## "미리 정해진 목록"으로 제한하는 패턴이다.
+## 예) 매운맛은 반드시 Mild, Medium, Hot 중 하나여야 한다.
+## ============================================================
+
+:Spiciness a owl:Class ;
+    rdfs:label "매운맛 수준"@ko ;
+    owl:equivalentClass [ a owl:Class ;
+        owl:oneOf ( :Mild :Medium :Hot )
+    ] .
+
+:Mild a :Spiciness ;
+    rdfs:label "순한맛"@ko .
+
+:Medium a :Spiciness ;
+    rdfs:label "보통맛"@ko .
+
+:Hot a :Spiciness ;
+    rdfs:label "매운맛"@ko .
+
+## ============================================================
+## 2단계: 알러겐 클래스
+##
+## 학습 포인트: 알러겐을 별도의 클래스 계층으로 정의하면,
+## 토핑 → 알러겐 관계를 온톨로지 수준에서 추론할 수 있다.
+## ============================================================
+
+:Allergen a owl:Class ;
+    rdfs:label "알러겐"@ko .
+
+:GlutenAllergen a owl:Class ;
+    rdfs:subClassOf :Allergen ;
+    rdfs:label "글루텐 알러겐"@ko ;
+    rdfs:comment "밀가루, 도우 등에 포함"@ko .
+
+:DairyAllergen a owl:Class ;
+    rdfs:subClassOf :Allergen ;
+    rdfs:label "유제품 알러겐"@ko ;
+    rdfs:comment "치즈, 우유 등에 포함"@ko .
+
+:NutAllergen a owl:Class ;
+    rdfs:subClassOf :Allergen ;
+    rdfs:label "견과류 알러겐"@ko ;
+    rdfs:comment "잣, 아몬드 등에 포함"@ko .
+
+:ShellfishAllergen a owl:Class ;
+    rdfs:subClassOf :Allergen ;
+    rdfs:label "갑각류 알러겐"@ko ;
+    rdfs:comment "새우, 조개 등에 포함"@ko .
+
+:FishAllergen a owl:Class ;
+    rdfs:subClassOf :Allergen ;
+    rdfs:label "생선 알러겐"@ko ;
+    rdfs:comment "멸치, 연어 등에 포함"@ko .
+
+:NightshadeAllergen a owl:Class ;
+    rdfs:subClassOf :Allergen ;
+    rdfs:label "가지과 알러겐"@ko ;
+    rdfs:comment "토마토, 고추, 가지 등에 포함"@ko .
+
+## 알러겐 인스턴스 (개별체)
+:gluten a :GlutenAllergen ;
+    rdfs:label "글루텐"@ko .
+
+:dairy a :DairyAllergen ;
+    rdfs:label "유제품"@ko .
+
+:nut a :NutAllergen ;
+    rdfs:label "견과류"@ko .
+
+:shellfish a :ShellfishAllergen ;
+    rdfs:label "갑각류"@ko .
+
+:fish a :FishAllergen ;
+    rdfs:label "생선"@ko .
+
+:nightshade a :NightshadeAllergen ;
+    rdfs:label "가지과"@ko .
+
+## ============================================================
+## 3단계: 오브젝트 프로퍼티 (관계 정의)
+##
+## 학습 포인트: 프로퍼티는 개체 간의 "관계"를 정의한다.
+## domain(정의역)과 range(치역)을 지정하면
+## 추론기가 타입을 자동으로 유추할 수 있다.
+## ============================================================
+
+:hasTopping a owl:ObjectProperty ;
+    rdfs:label "토핑을 가진다"@ko ;
+    rdfs:domain :Pizza ;
+    rdfs:range :PizzaTopping ;
+    owl:inverseOf :isToppingOf .
+
+:isToppingOf a owl:ObjectProperty ;
+    rdfs:label "~의 토핑이다"@ko ;
+    rdfs:domain :PizzaTopping ;
+    rdfs:range :Pizza .
+
+:hasBase a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "베이스를 가진다"@ko ;
+    rdfs:comment "피자는 하나의 베이스만 가질 수 있다 (FunctionalProperty)"@ko ;
+    rdfs:domain :Pizza ;
+    rdfs:range :PizzaBase .
+
+:hasSpiciness a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "매운맛 수준을 가진다"@ko ;
+    rdfs:domain :PizzaTopping ;
+    rdfs:range :Spiciness .
+
+:hasAllergen a owl:ObjectProperty ;
+    rdfs:label "알러겐을 가진다"@ko ;
+    rdfs:domain :Food ;
+    rdfs:range :Allergen .
+
+## ============================================================
+## 4단계: 최상위 클래스 (Food 계층)
+## ============================================================
+
+:Food a owl:Class ;
+    rdfs:label "음식"@ko .
+
+:Pizza a owl:Class ;
+    rdfs:subClassOf :Food ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :hasBase ;
+        owl:someValuesFrom :PizzaBase
+    ] ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :hasAllergen ;
+        owl:hasValue :gluten
+    ] ;
+    rdfs:label "피자"@ko ;
+    rdfs:comment "모든 피자는 베이스를 가지며, 글루텐 알러겐을 포함한다"@ko .
+
+:PizzaBase a owl:Class ;
+    rdfs:subClassOf :Food ;
+    rdfs:label "피자 베이스"@ko .
+
+:PizzaTopping a owl:Class ;
+    rdfs:subClassOf :Food ;
+    rdfs:label "피자 토핑"@ko .
+
+## ============================================================
+## 5단계: 피자 베이스 종류
+## ============================================================
+
+:ThinAndCrispyBase a owl:Class ;
+    rdfs:subClassOf :PizzaBase ;
+    rdfs:label "씬 크리스피 베이스"@ko .
+
+:DeepPanBase a owl:Class ;
+    rdfs:subClassOf :PizzaBase ;
+    rdfs:label "딥 팬 베이스"@ko .
+
+:ThinAndCrispyBase owl:disjointWith :DeepPanBase .
+
+## ============================================================
+## 6단계: 토핑 클래스 계층
+##
+## 학습 포인트:
+## - subClassOf: "~의 일종이다" (IS-A 관계)
+## - disjointWith: "절대 겹칠 수 없다"
+##   (치즈 토핑이면서 동시에 고기 토핑일 수 없음)
+## - Restriction: "이 클래스의 모든 인스턴스는 ~를 만족해야 한다"
+## ============================================================
+
+## --- 치즈 토핑 (유제품 알러겐) ---
+:CheeseTopping a owl:Class ;
+    rdfs:subClassOf :PizzaTopping ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :hasAllergen ;
+        owl:hasValue :dairy
+    ] ;
+    rdfs:label "치즈 토핑"@ko ;
+    rdfs:comment "모든 치즈 토핑은 유제품 알러겐을 포함한다"@ko .
+
+:MozzarellaTopping a owl:Class ;
+    rdfs:subClassOf :CheeseTopping ;
+    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty :hasSpiciness ; owl:hasValue :Mild ] ;
+    rdfs:label "모짜렐라"@ko .
+
+:ParmesanTopping a owl:Class ;
+    rdfs:subClassOf :CheeseTopping ;
+    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty :hasSpiciness ; owl:hasValue :Mild ] ;
+    rdfs:label "파르메산"@ko .
+
+:GorgonzolaTopping a owl:Class ;
+    rdfs:subClassOf :CheeseTopping ;
+    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty :hasSpiciness ; owl:hasValue :Mild ] ;
+    rdfs:label "고르곤졸라"@ko .
+
+:FourCheesesTopping a owl:Class ;
+    rdfs:subClassOf :CheeseTopping ;
+    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty :hasSpiciness ; owl:hasValue :Mild ] ;
+    rdfs:label "포치즈"@ko .
+
+## --- 고기 토핑 ---
+:MeatTopping a owl:Class ;
+    rdfs:subClassOf :PizzaTopping ;
+    rdfs:label "고기 토핑"@ko .
+
+:HamTopping a owl:Class ;
+    rdfs:subClassOf :MeatTopping ;
+    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty :hasSpiciness ; owl:hasValue :Mild ] ;
+    rdfs:label "햄"@ko .
+
+:PepperoniSausageTopping a owl:Class ;
+    rdfs:subClassOf :MeatTopping ;
+    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty :hasSpiciness ; owl:hasValue :Hot ] ;
+    rdfs:label "페퍼로니"@ko .
+
+:ChickenTopping a owl:Class ;
+    rdfs:subClassOf :MeatTopping ;
+    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty :hasSpiciness ; owl:hasValue :Mild ] ;
+    rdfs:label "치킨"@ko .
+
+:HotSpicedBeefTopping a owl:Class ;
+    rdfs:subClassOf :MeatTopping ;
+    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty :hasSpiciness ; owl:hasValue :Hot ] ;
+    rdfs:label "매운 소고기"@ko .
+
+## --- 생선/해산물 토핑 ---
+:FishTopping a owl:Class ;
+    rdfs:subClassOf :PizzaTopping ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :hasAllergen ;
+        owl:hasValue :fish
+    ] ;
+    rdfs:label "생선 토핑"@ko .
+
+:AnchoviesTopping a owl:Class ;
+    rdfs:subClassOf :FishTopping ;
+    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty :hasSpiciness ; owl:hasValue :Mild ] ;
+    rdfs:label "안초비"@ko .
+
+:PrawnsTopping a owl:Class ;
+    rdfs:subClassOf :FishTopping ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :hasAllergen ;
+        owl:hasValue :shellfish
+    ] ;
+    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty :hasSpiciness ; owl:hasValue :Mild ] ;
+    rdfs:label "새우"@ko .
+
+:MixedSeafoodTopping a owl:Class ;
+    rdfs:subClassOf :FishTopping ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :hasAllergen ;
+        owl:hasValue :shellfish
+    ] ;
+    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty :hasSpiciness ; owl:hasValue :Mild ] ;
+    rdfs:label "해산물 믹스"@ko .
+
+## --- 채소 토핑 ---
+:VegetableTopping a owl:Class ;
+    rdfs:subClassOf :PizzaTopping ;
+    rdfs:label "채소 토핑"@ko .
+
+:TomatoTopping a owl:Class ;
+    rdfs:subClassOf :VegetableTopping ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :hasAllergen ;
+        owl:hasValue :nightshade
+    ] ;
+    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty :hasSpiciness ; owl:hasValue :Mild ] ;
+    rdfs:label "토마토"@ko .
+
+:MushroomTopping a owl:Class ;
+    rdfs:subClassOf :VegetableTopping ;
+    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty :hasSpiciness ; owl:hasValue :Mild ] ;
+    rdfs:label "버섯"@ko .
+
+:OliveTopping a owl:Class ;
+    rdfs:subClassOf :VegetableTopping ;
+    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty :hasSpiciness ; owl:hasValue :Mild ] ;
+    rdfs:label "올리브"@ko .
+
+:OnionTopping a owl:Class ;
+    rdfs:subClassOf :VegetableTopping ;
+    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty :hasSpiciness ; owl:hasValue :Medium ] ;
+    rdfs:label "양파"@ko .
+
+:GarlicTopping a owl:Class ;
+    rdfs:subClassOf :VegetableTopping ;
+    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty :hasSpiciness ; owl:hasValue :Medium ] ;
+    rdfs:label "마늘"@ko .
+
+:SpinachTopping a owl:Class ;
+    rdfs:subClassOf :VegetableTopping ;
+    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty :hasSpiciness ; owl:hasValue :Mild ] ;
+    rdfs:label "시금치"@ko .
+
+:ArtichokeTopping a owl:Class ;
+    rdfs:subClassOf :VegetableTopping ;
+    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty :hasSpiciness ; owl:hasValue :Mild ] ;
+    rdfs:label "아티초크"@ko .
+
+## --- 고추/페퍼 토핑 (가지과 알러겐 + 매운맛) ---
+:PepperTopping a owl:Class ;
+    rdfs:subClassOf :VegetableTopping ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :hasAllergen ;
+        owl:hasValue :nightshade
+    ] ;
+    rdfs:label "고추/페퍼"@ko .
+
+:JalapenoPepperTopping a owl:Class ;
+    rdfs:subClassOf :PepperTopping ;
+    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty :hasSpiciness ; owl:hasValue :Hot ] ;
+    rdfs:label "할라피뇨"@ko .
+
+:SweetPepperTopping a owl:Class ;
+    rdfs:subClassOf :PepperTopping ;
+    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty :hasSpiciness ; owl:hasValue :Mild ] ;
+    rdfs:label "파프리카"@ko .
+
+## --- 견과류 토핑 ---
+:NutTopping a owl:Class ;
+    rdfs:subClassOf :PizzaTopping ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :hasAllergen ;
+        owl:hasValue :nut
+    ] ;
+    rdfs:label "견과류 토핑"@ko .
+
+:PineKernelTopping a owl:Class ;
+    rdfs:subClassOf :NutTopping ;
+    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty :hasSpiciness ; owl:hasValue :Mild ] ;
+    rdfs:label "잣"@ko .
+
+## --- 허브/양념 토핑 ---
+:HerbSpiceTopping a owl:Class ;
+    rdfs:subClassOf :PizzaTopping ;
+    rdfs:label "허브/양념 토핑"@ko .
+
+:CajunSpiceTopping a owl:Class ;
+    rdfs:subClassOf :HerbSpiceTopping ;
+    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty :hasSpiciness ; owl:hasValue :Hot ] ;
+    rdfs:label "케이준 스파이스"@ko .
+
+:RosemaryTopping a owl:Class ;
+    rdfs:subClassOf :HerbSpiceTopping ;
+    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty :hasSpiciness ; owl:hasValue :Mild ] ;
+    rdfs:label "로즈마리"@ko .
+
+## --- 소스 토핑 ---
+:SauceTopping a owl:Class ;
+    rdfs:subClassOf :PizzaTopping ;
+    rdfs:label "소스 토핑"@ko .
+
+:TobascoPepperSauce a owl:Class ;
+    rdfs:subClassOf :SauceTopping ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :hasAllergen ;
+        owl:hasValue :nightshade
+    ] ;
+    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty :hasSpiciness ; owl:hasValue :Hot ] ;
+    rdfs:label "타바스코"@ko .
+
+## --- 과일 토핑 ---
+:FruitTopping a owl:Class ;
+    rdfs:subClassOf :PizzaTopping ;
+    rdfs:label "과일 토핑"@ko .
+
+:PineappleTopping a owl:Class ;
+    rdfs:subClassOf :FruitTopping ;
+    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty :hasSpiciness ; owl:hasValue :Mild ] ;
+    rdfs:label "파인애플"@ko .
+
+## ============================================================
+## 7단계: Disjoint 선언
+##
+## 학습 포인트: Disjoint는 "이 클래스들은 절대 겹치지 않는다"는 뜻.
+## 없으면 추론기가 "고기이면서 동시에 채소일 수도 있다"고 간주한다.
+## 이것이 Open World Assumption의 핵심이다.
+## ============================================================
+
+[] a owl:AllDisjoint ;
+    owl:members (
+        :CheeseTopping
+        :MeatTopping
+        :FishTopping
+        :VegetableTopping
+        :NutTopping
+        :HerbSpiceTopping
+        :SauceTopping
+        :FruitTopping
+    ) .
+
+[] a owl:AllDisjoint ;
+    owl:members ( :Pizza :PizzaBase :PizzaTopping ) .
+
+## ============================================================
+## 8단계: Defined Classes (추론 대상)
+##
+## 학습 포인트:
+## - Primitive Class: subClassOf만 사용. "필요 조건"만 정의.
+## - Defined Class: equivalentClass 사용. "필요충분 조건" 정의.
+##   → 추론기가 이 조건에 맞는 인스턴스를 자동으로 이 클래스로 분류한다!
+##
+## VegetarianPizza는 "고기도 생선도 아닌 토핑만 가진 피자"로 정의.
+## 추론기가 "이 피자의 토핑이 전부 채소/치즈 계열이네? → 채식이다!"
+## 라고 자동 판단하게 만드는 것이 핵심.
+## ============================================================
+
+## 채식 피자: 토핑이 모두 고기/생선이 아닌 카테고리에 속하는 피자
+:VegetarianPizza a owl:Class ;
+    owl:equivalentClass [
+        owl:intersectionOf (
+            :Pizza
+            [ a owl:Restriction ;
+              owl:onProperty :hasTopping ;
+              owl:allValuesFrom [
+                  owl:unionOf (
+                      :CheeseTopping
+                      :VegetableTopping
+                      :FruitTopping
+                      :NutTopping
+                      :HerbSpiceTopping
+                      :SauceTopping
+                  )
+              ]
+            ]
+        )
+    ] ;
+    rdfs:label "채식 피자"@ko ;
+    rdfs:comment "모든 토핑이 채식 계열(치즈, 채소, 과일, 견과류, 허브, 소스)인 피자"@ko .
+
+## 매운 피자: 매운맛(Hot) 토핑이 하나라도 있는 피자
+:SpicyPizza a owl:Class ;
+    owl:equivalentClass [
+        owl:intersectionOf (
+            :Pizza
+            [ a owl:Restriction ;
+              owl:onProperty :hasTopping ;
+              owl:someValuesFrom [
+                  owl:intersectionOf (
+                      :PizzaTopping
+                      [ a owl:Restriction ;
+                        owl:onProperty :hasSpiciness ;
+                        owl:hasValue :Hot ]
+                  )
+              ]
+            ]
+        )
+    ] ;
+    rdfs:label "매운 피자"@ko ;
+    rdfs:comment "Hot 매운맛 토핑이 하나 이상 포함된 피자"@ko .
+
+## 치즈 피자: 치즈 토핑이 하나라도 있는 피자
+:CheeseyPizza a owl:Class ;
+    owl:equivalentClass [
+        owl:intersectionOf (
+            :Pizza
+            [ a owl:Restriction ;
+              owl:onProperty :hasTopping ;
+              owl:someValuesFrom :CheeseTopping
+            ]
+        )
+    ] ;
+    rdfs:label "치즈 피자"@ko .
+
+## 고기 피자: 고기 토핑이 하나라도 있는 피자
+:MeatyPizza a owl:Class ;
+    owl:equivalentClass [
+        owl:intersectionOf (
+            :Pizza
+            [ a owl:Restriction ;
+              owl:onProperty :hasTopping ;
+              owl:someValuesFrom :MeatTopping
+            ]
+        )
+    ] ;
+    rdfs:label "고기 피자"@ko .
+
+## ============================================================
+## 9단계: Named Pizza (이름 있는 피자 예시)
+##
+## 학습 포인트: 각 피자를 "정해진 토핑 조합"으로 정의하면,
+## 추론기가 자동으로 VegetarianPizza, SpicyPizza 등으로 분류한다.
+## ============================================================
+
+:NamedPizza a owl:Class ;
+    rdfs:subClassOf :Pizza ;
+    rdfs:label "이름 있는 피자"@ko .
+
+## 마르게리타 = 모짜렐라 + 토마토 (→ 채식으로 추론됨)
+:Margherita a owl:Class ;
+    rdfs:subClassOf :NamedPizza ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :hasTopping ;
+        owl:someValuesFrom :MozzarellaTopping
+    ] ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :hasTopping ;
+        owl:someValuesFrom :TomatoTopping
+    ] ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :hasTopping ;
+        owl:allValuesFrom [ owl:unionOf ( :MozzarellaTopping :TomatoTopping ) ]
+    ] ;
+    rdfs:label "마르게리타"@ko .
+
+## 아메리칸 핫 = 모짜렐라 + 토마토 + 페퍼로니 + 할라피뇨 (→ 매운+고기 피자)
+:AmericanHot a owl:Class ;
+    rdfs:subClassOf :NamedPizza ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :hasTopping ;
+        owl:someValuesFrom :MozzarellaTopping
+    ] ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :hasTopping ;
+        owl:someValuesFrom :TomatoTopping
+    ] ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :hasTopping ;
+        owl:someValuesFrom :PepperoniSausageTopping
+    ] ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :hasTopping ;
+        owl:someValuesFrom :JalapenoPepperTopping
+    ] ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :hasTopping ;
+        owl:allValuesFrom [ owl:unionOf (
+            :MozzarellaTopping :TomatoTopping
+            :PepperoniSausageTopping :JalapenoPepperTopping
+        ) ]
+    ] ;
+    rdfs:label "아메리칸 핫"@ko .
+
+## 나폴리타나 = 모짜렐라 + 토마토 + 안초비 + 올리브 + 케이퍼
+:Napoletana a owl:Class ;
+    rdfs:subClassOf :NamedPizza ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :hasTopping ;
+        owl:someValuesFrom :MozzarellaTopping
+    ] ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :hasTopping ;
+        owl:someValuesFrom :TomatoTopping
+    ] ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :hasTopping ;
+        owl:someValuesFrom :AnchoviesTopping
+    ] ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :hasTopping ;
+        owl:someValuesFrom :OliveTopping
+    ] ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :hasTopping ;
+        owl:allValuesFrom [ owl:unionOf (
+            :MozzarellaTopping :TomatoTopping
+            :AnchoviesTopping :OliveTopping
+        ) ]
+    ] ;
+    rdfs:label "나폴리타나"@ko .
+
+## 소호 = 모짜렐라 + 토마토 + 올리브 + 파르메산 (→ 채식)
+:Soho a owl:Class ;
+    rdfs:subClassOf :NamedPizza ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :hasTopping ;
+        owl:someValuesFrom :MozzarellaTopping
+    ] ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :hasTopping ;
+        owl:someValuesFrom :TomatoTopping
+    ] ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :hasTopping ;
+        owl:someValuesFrom :OliveTopping
+    ] ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :hasTopping ;
+        owl:someValuesFrom :ParmesanTopping
+    ] ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :hasTopping ;
+        owl:allValuesFrom [ owl:unionOf (
+            :MozzarellaTopping :TomatoTopping
+            :OliveTopping :ParmesanTopping
+        ) ]
+    ] ;
+    rdfs:label "소호"@ko .
+
+## 프로슈토 = 모짜렐라 + 토마토 + 햄 (→ 고기 피자)
+:Prosciutto a owl:Class ;
+    rdfs:subClassOf :NamedPizza ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :hasTopping ;
+        owl:someValuesFrom :MozzarellaTopping
+    ] ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :hasTopping ;
+        owl:someValuesFrom :TomatoTopping
+    ] ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :hasTopping ;
+        owl:someValuesFrom :HamTopping
+    ] ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :hasTopping ;
+        owl:allValuesFrom [ owl:unionOf (
+            :MozzarellaTopping :TomatoTopping :HamTopping
+        ) ]
+    ] ;
+    rdfs:label "프로슈토"@ko .
+
+## 프루티 디 마레 = 해산물 믹스 + 토마토 (→ 생선 피자)
+:FruttiDiMare a owl:Class ;
+    rdfs:subClassOf :NamedPizza ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :hasTopping ;
+        owl:someValuesFrom :TomatoTopping
+    ] ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :hasTopping ;
+        owl:someValuesFrom :MixedSeafoodTopping
+    ] ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :hasTopping ;
+        owl:allValuesFrom [ owl:unionOf (
+            :TomatoTopping :MixedSeafoodTopping
+        ) ]
+    ] ;
+    rdfs:label "프루티 디 마레"@ko .
+

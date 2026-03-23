@@ -1,0 +1,448 @@
+/* === 전체 레이아웃 === */
+:root {
+  --bg: #1a1a2e;
+  --surface: #16213e;
+  --surface2: #0f3460;
+  --accent: #e94560;
+  --accent2: #533483;
+  --text: #eee;
+  --text-dim: #aaa;
+  --green: #4caf50;
+  --orange: #ff9800;
+  --red: #f44336;
+  --border: #2a2a4a;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: "Pretendard", -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+}
+
+.app {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+/* === 헤더 === */
+.header {
+  text-align: center;
+  padding: 30px 0 20px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 24px;
+}
+
+.header h1 {
+  font-size: 2rem;
+  margin-bottom: 4px;
+}
+
+.subtitle {
+  color: var(--text-dim);
+  font-size: 0.95rem;
+}
+
+/* === 메인 레이아웃 (2컬럼) === */
+.main-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .main-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* === 패널 공통 === */
+.panel {
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 20px;
+  border: 1px solid var(--border);
+}
+
+.panel h2 {
+  font-size: 1.3rem;
+  margin-bottom: 16px;
+}
+
+.panel h3 {
+  font-size: 1rem;
+  margin: 16px 0 8px;
+  color: var(--text-dim);
+}
+
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* === 초기화 버튼 === */
+.btn-clear {
+  background: var(--surface2);
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+  padding: 4px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.btn-clear:hover {
+  background: var(--accent);
+  color: white;
+}
+
+/* === 선호도 섹션 === */
+.preference-section {
+  background: var(--surface2);
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+}
+
+.preference-section h3 {
+  margin-top: 0;
+  color: var(--text);
+}
+
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  cursor: pointer;
+  font-size: 0.95rem;
+}
+
+.checkbox-label.small {
+  font-size: 0.85rem;
+}
+
+.checkbox-label input[type="checkbox"] {
+  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
+}
+
+.allergen-exclusions {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.allergen-title {
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  display: block;
+  margin-bottom: 4px;
+}
+
+/* === 토핑 카테고리 === */
+.topping-category {
+  margin-bottom: 8px;
+}
+
+.topping-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* === 토핑 칩 === */
+.topping-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 6px 14px;
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  transition: all 0.15s;
+}
+
+.topping-chip:hover {
+  border-color: var(--accent);
+  background: rgba(233, 69, 96, 0.1);
+}
+
+.topping-chip.selected {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+  font-weight: 600;
+}
+
+.spiciness-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.topping-name {
+  white-space: nowrap;
+}
+
+/* === 추론 결과 패널 === */
+.result-panel {
+  position: sticky;
+  top: 20px;
+}
+
+/* === 로딩 === */
+.loading {
+  text-align: center;
+  padding: 20px;
+  color: var(--text-dim);
+  font-size: 1rem;
+}
+
+/* === 에러 === */
+.error-msg {
+  background: rgba(244, 67, 54, 0.15);
+  border: 1px solid var(--red);
+  border-radius: 8px;
+  padding: 12px;
+  color: var(--red);
+  margin-bottom: 12px;
+}
+
+.error-screen {
+  text-align: center;
+  padding: 80px 20px;
+}
+
+.error-screen h2 {
+  font-size: 1.5rem;
+  margin-bottom: 12px;
+}
+
+.error-screen code {
+  background: var(--surface);
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+
+/* === 분류 배지 === */
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 16px;
+  border-radius: 20px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.badge.vegetarian {
+  background: rgba(76, 175, 80, 0.2);
+  border: 1px solid var(--green);
+  color: var(--green);
+}
+
+.badge.spicy {
+  background: rgba(244, 67, 54, 0.2);
+  border: 1px solid var(--red);
+  color: var(--red);
+}
+
+.badge.cheesy {
+  background: rgba(255, 193, 7, 0.2);
+  border: 1px solid #ffc107;
+  color: #ffc107;
+}
+
+.badge.meaty {
+  background: rgba(121, 85, 72, 0.2);
+  border: 1px solid #8d6e63;
+  color: #8d6e63;
+}
+
+.badge.neutral {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+}
+
+/* === 모순 감지 === */
+.contradiction-section {
+  background: rgba(244, 67, 54, 0.08);
+  border: 1px solid var(--red);
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.contradiction-section h3 {
+  color: var(--red);
+  margin-top: 0;
+}
+
+.contradiction-explain {
+  color: var(--text-dim);
+  font-size: 0.85rem;
+  margin-bottom: 12px;
+}
+
+.contradiction-card {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 8px;
+  border-left: 3px solid var(--red);
+}
+
+.contradiction-card.spiciness {
+  border-left-color: var(--red);
+}
+
+.contradiction-card.vegetarian {
+  border-left-color: var(--green);
+}
+
+.contradiction-card.allergen {
+  border-left-color: var(--orange);
+}
+
+.contradiction-type {
+  font-weight: 600;
+  font-size: 0.85rem;
+  margin-bottom: 4px;
+}
+
+.contradiction-msg {
+  font-size: 0.95rem;
+}
+
+.contradiction-detail {
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  margin-top: 4px;
+}
+
+/* === 추론된 타입 === */
+.inferred-section {
+  margin-bottom: 16px;
+}
+
+.type-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.type-tag {
+  background: var(--accent2);
+  color: white;
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 0.8rem;
+  font-family: monospace;
+}
+
+/* === 알러지 섹션 === */
+.allergen-section {
+  margin-bottom: 16px;
+}
+
+.allergen-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.allergen-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 152, 0, 0.1);
+  border: 1px solid rgba(255, 152, 0, 0.3);
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+
+.allergen-emoji {
+  font-size: 1.2rem;
+}
+
+.allergen-source {
+  color: var(--text-dim);
+  font-size: 0.85rem;
+}
+
+.no-allergen {
+  color: var(--text-dim);
+  font-style: italic;
+}
+
+/* === 선택된 토핑 요약 === */
+.selected-summary {
+  margin-top: 16px;
+}
+
+.summary-topping {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.9rem;
+}
+
+.spiciness-label {
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+/* === 빈 상태 === */
+.empty-state {
+  text-align: center;
+  padding: 24px;
+  color: var(--text-dim);
+}
+
+.how-it-works {
+  text-align: left;
+  margin-top: 24px;
+  background: var(--surface2);
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.how-it-works h4 {
+  margin-bottom: 12px;
+  color: var(--text);
+}
+
+.how-it-works ol {
+  padding-left: 20px;
+}
+
+.how-it-works li {
+  margin-bottom: 6px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
