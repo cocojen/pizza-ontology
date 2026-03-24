@@ -267,6 +267,27 @@ function App() {
                   ))}
                 </div>
               )}
+
+              {/* 추론 트레이스 */}
+              {classifyResult.trace && classifyResult.trace.length > 0 && (
+                <div className="trace-section">
+                  <h3>🔬 추론 과정 (단계별)</h3>
+                  <p className="trace-explain">
+                    추론기가 내부적으로 수행한 과정을 단계별로 보여줍니다.
+                  </p>
+                  {classifyResult.trace.map((t) => (
+                    <div key={t.step} className="trace-step">
+                      <div className="trace-header">
+                        <span className="trace-number">Step {t.step}</span>
+                        <span className="trace-title">{t.title}</span>
+                        <span className="trace-concept">{t.concept}</span>
+                      </div>
+                      <p className="trace-description">{t.description}</p>
+                      <pre className="trace-detail">{t.detail}</pre>
+                    </div>
+                  ))}
+                </div>
+              )}
             </>
           )}
 

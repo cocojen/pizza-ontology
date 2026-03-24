@@ -152,41 +152,155 @@ class PizzaReasoningEngine:
             )
 
     def classify_pizza(self, topping_names: list[str]) -> dict:
-        """
-        토핑 목록으로 피자를 생성하고, 추론 결과를 반환.
+        """토핑 목록으로 피자를 생성하고, 추론 결과 + 추론 트레이스를 반환."""
+        trace: list[dict] = []
 
-        Returns:
-            {
-                "isVegetarian": bool,
-                "isSpicy": bool,
-                "isCheesy": bool,
-                "isMeaty": bool,
-                "allergens": [{"name": str, "label": str, "source": str}],
-                "inferredTypes": [str],
-                "toppings": [{"name": str, "label": str, "spiciness": str}],
-            }
-        """
+        # ── 1단계: 피자 인스턴스 생성 ──
+        trace.append({
+            "step": 1,
+            "title": "피자 인스턴스 생성",
+            "description": "온톨로지에 \"custom_pizza\"라는 개별체(Individual)를 선언합니다.",
+            "detail": "custom_pizza  rdf:type  Pizza",
+            "concept": "Individual (개별체)",
+        })
+
+        # ── 2단계: 토핑 인스턴스 생성 & 연결 ──
+        topping_triples = []
+        for i, name in enumerate(topping_names):
+            cls = self.get_class(name)
+            label = self._get_label(cls)
+            # 토핑의 클래스 계층 추적
+            ancestors = [
+                a.name for a in cls.ancestors()
+                if hasattr(a, "name") and a.name not in ("Thing", name, "PizzaTopping", "Food")
+            ]
+            ancestor_chain = " → ".join([name] + ancestors) if ancestors else name
+
+            topping_triples.append(
+                f"topping_{i}  rdf:type  {name}\n"
+                f"  클래스 계층: {ancestor_chain}\n"
+                f"  custom_pizza  hasTopping  topping_{i}"
+            )
+
+        trace.append({
+            "step": 2,
+            "title": "토핑 인스턴스 생성 및 연결",
+            "description": f"{len(topping_names)}개의 토핑 개별체를 만들고 hasTopping 관계로 피자에 연결합니다.",
+            "detail": "\n\n".join(topping_triples),
+            "concept": "Object Property (hasTopping)",
+        })
+
+        # ── 3단계: Closure Axiom ──
+        topping_labels = [self._get_label(self.get_class(n)) for n in topping_names]
+        closure_str = " or ".join(topping_names)
+        trace.append({
+            "step": 3,
+            "title": "Closure Axiom 추가",
+            "description": (
+                "\"이 토핑들만 존재한다\"를 명시합니다. "
+                "이것이 없으면 Open World Assumption에 의해 "
+                "\"아직 모르는 고기 토핑이 있을 수도 있다\"고 간주되어 "
+                "채식 피자로 분류되지 않습니다."
+            ),
+            "detail": f"custom_pizza  hasTopping  only ({closure_str})",
+            "concept": "Closure Axiom / Open World Assumption",
+        })
+
+        # 실제 인스턴스 생성
         pizza = self.create_pizza(topping_names)
 
+        # ── 추론 전 is_a 상태 기록 ──
+        before_types = [
+            cls.name for cls in pizza.is_a
+            if hasattr(cls, "name")
+        ]
+        trace.append({
+            "step": 4,
+            "title": "추론 전 pizza.is_a 상태",
+            "description": "추론기 실행 전, 피자 인스턴스에 명시적으로 선언된 타입만 있습니다.",
+            "detail": f"pizza.is_a = {before_types}",
+            "concept": "Asserted Types (명시적 선언)",
+        })
+
         try:
+            # ── 4단계: 추론기 실행 ──
             self.run_reasoner()
 
-            # 추론된 타입 수집
+            # ── 추론 후 is_a 상태 ──
+            after_types_raw = pizza.is_a
+            after_type_names = [
+                cls.name for cls in after_types_raw
+                if hasattr(cls, "name")
+            ]
             inferred_types = [
-                cls.name for cls in pizza.is_a
+                cls.name for cls in after_types_raw
                 if hasattr(cls, "name") and cls.name not in ("Pizza", "Thing", "NamedPizza", "Food")
             ]
+            newly_added = [t for t in after_type_names if t not in before_types]
 
-            # 분류 결과
+            trace.append({
+                "step": 5,
+                "title": "추론기 실행 (Realization)",
+                "description": (
+                    "Pellet이 온톨로지의 모든 Defined Class(equivalentClass가 있는 클래스)의 "
+                    "조건을 custom_pizza에 대조합니다. "
+                    "조건에 맞으면 해당 타입을 pizza.is_a에 자동으로 추가합니다."
+                ),
+                "detail": f"pizza.is_a = {after_type_names}",
+                "concept": "Realization (인스턴스 분류)",
+            })
+
+            # ── 5단계: 각 Defined Class별 매칭 상세 ──
+            defined_classes = {
+                "VegetarianPizza": {
+                    "condition": "Pizza이면서, 모든 토핑이 (CheeseTopping ∪ VegetableTopping ∪ FruitTopping ∪ NutTopping ∪ HerbSpiceTopping ∪ SauceTopping)에 속하는 피자",
+                    "check_fn": lambda: self._trace_vegetarian_check(topping_names),
+                },
+                "SpicyPizza": {
+                    "condition": "Pizza이면서, hasSpiciness가 Hot인 토핑이 하나라도 있는 피자",
+                    "check_fn": lambda: self._trace_spicy_check(topping_names),
+                },
+                "CheeseyPizza": {
+                    "condition": "Pizza이면서, CheeseTopping 계열 토핑이 하나라도 있는 피자",
+                    "check_fn": lambda: self._trace_cheese_check(topping_names),
+                },
+                "MeatyPizza": {
+                    "condition": "Pizza이면서, MeatTopping 계열 토핑이 하나라도 있는 피자",
+                    "check_fn": lambda: self._trace_meat_check(topping_names),
+                },
+            }
+
+            match_details = []
+            for cls_name, info in defined_classes.items():
+                matched = cls_name in inferred_types
+                check_detail = info["check_fn"]()
+                symbol = "✅" if matched else "❌"
+                match_details.append(
+                    f"{symbol} {cls_name}\n"
+                    f"  조건: {info['condition']}\n"
+                    f"  검증: {check_detail}\n"
+                    f"  결과: {'매칭됨 → is_a에 추가!' if matched else '매칭 안 됨'}"
+                )
+
+            trace.append({
+                "step": 6,
+                "title": "Defined Class 매칭 상세",
+                "description": (
+                    "추론기가 각 Defined Class(equivalentClass로 정의된 클래스)의 "
+                    "필요충분조건을 custom_pizza에 대조한 결과입니다."
+                ),
+                "detail": "\n\n".join(match_details),
+                "concept": "equivalentClass (필요충분조건)",
+            })
+
+            # ── 분류 결과 ──
             is_vegetarian = "VegetarianPizza" in inferred_types
             is_spicy = "SpicyPizza" in inferred_types
             is_cheesy = "CheeseyPizza" in inferred_types
             is_meaty = "MeatyPizza" in inferred_types
 
-            # 알러겐 수집 (토핑 클래스 계층에서 추출)
             allergens = self._collect_allergens(topping_names)
 
-            # 토핑 정보
             toppings_info = []
             for name in topping_names:
                 cls = self.get_class(name)
@@ -204,10 +318,62 @@ class PizzaReasoningEngine:
                 "allergens": allergens,
                 "inferredTypes": inferred_types,
                 "toppings": toppings_info,
+                "trace": trace,
             }
         finally:
-            # 인스턴스 정리 (다음 추론에 영향 주지 않도록)
             self._cleanup()
+
+    # ── 추론 트레이스 헬퍼 ──
+
+    def _trace_vegetarian_check(self, topping_names: list[str]) -> str:
+        """채식 피자 조건 매칭 과정을 문자열로 반환"""
+        veggie_categories = {"CheeseTopping", "VegetableTopping", "FruitTopping",
+                             "NutTopping", "HerbSpiceTopping", "SauceTopping", "PepperTopping"}
+        lines = []
+        all_ok = True
+        for name in topping_names:
+            cls = self.get_class(name)
+            ancestors = {a.name for a in cls.ancestors() if hasattr(a, "name")}
+            parent_cat = ancestors & veggie_categories
+            if parent_cat:
+                lines.append(f"  {name} → {', '.join(parent_cat)} (채식 카테고리) ✅")
+            else:
+                meat_fish = ancestors & {"MeatTopping", "FishTopping"}
+                lines.append(f"  {name} → {', '.join(meat_fish or {'?'})} (비채식) ❌")
+                all_ok = False
+        return "\n".join(lines)
+
+    def _trace_spicy_check(self, topping_names: list[str]) -> str:
+        """매운맛 피자 조건 매칭 과정을 문자열로 반환"""
+        lines = []
+        for name in topping_names:
+            cls = self.get_class(name)
+            spiciness = self._get_spiciness_for_class(cls)
+            symbol = "🔥" if spiciness == "Hot" else "  "
+            lines.append(f"  {name} → hasSpiciness = {spiciness} {symbol}")
+        return "\n".join(lines)
+
+    def _trace_cheese_check(self, topping_names: list[str]) -> str:
+        """치즈 피자 조건 매칭 과정을 문자열로 반환"""
+        lines = []
+        for name in topping_names:
+            cls = self.get_class(name)
+            ancestors = {a.name for a in cls.ancestors() if hasattr(a, "name")}
+            is_cheese = "CheeseTopping" in ancestors
+            symbol = "✅" if is_cheese else "—"
+            lines.append(f"  {name} → CheeseTopping의 하위? {symbol}")
+        return "\n".join(lines)
+
+    def _trace_meat_check(self, topping_names: list[str]) -> str:
+        """고기 피자 조건 매칭 과정을 문자열로 반환"""
+        lines = []
+        for name in topping_names:
+            cls = self.get_class(name)
+            ancestors = {a.name for a in cls.ancestors() if hasattr(a, "name")}
+            is_meat = "MeatTopping" in ancestors
+            symbol = "✅" if is_meat else "—"
+            lines.append(f"  {name} → MeatTopping의 하위? {symbol}")
+        return "\n".join(lines)
 
     def _collect_allergens(self, topping_names: list[str]) -> list[dict]:
         """

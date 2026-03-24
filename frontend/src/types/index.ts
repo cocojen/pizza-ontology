@@ -22,6 +22,14 @@ export interface AllergenInfo {
   source: string;
 }
 
+export interface TraceStep {
+  step: number;
+  title: string;
+  description: string;
+  detail: string;
+  concept: string;
+}
+
 export interface ClassifyResult {
   isVegetarian: boolean;
   isSpicy: boolean;
@@ -30,6 +38,7 @@ export interface ClassifyResult {
   allergens: AllergenInfo[];
   inferredTypes: string[];
   toppings: { name: string; label: string; spiciness: string }[];
+  trace: TraceStep[];
 }
 
 // --- 모순 감지 타입 ---

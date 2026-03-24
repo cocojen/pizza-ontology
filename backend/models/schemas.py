@@ -39,6 +39,14 @@ class ToppingCategory(BaseModel):
     toppings: list[ToppingInfo]
 
 
+class TraceStep(BaseModel):
+    step: int
+    title: str
+    description: str
+    detail: str
+    concept: str
+
+
 class ClassifyResponse(BaseModel):
     isVegetarian: bool
     isSpicy: bool
@@ -47,6 +55,7 @@ class ClassifyResponse(BaseModel):
     allergens: list[AllergenInfo]
     inferredTypes: list[str]
     toppings: list[dict]
+    trace: list[TraceStep] = []
 
 
 class ContradictionInfo(BaseModel):
