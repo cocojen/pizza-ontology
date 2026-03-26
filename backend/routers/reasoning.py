@@ -1,7 +1,8 @@
 """추론 API 라우터"""
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 
+from backend.dependencies import get_engine
 from backend.models.schemas import (
     ClassifyRequest,
     ClassifyResponse,
@@ -17,29 +18,21 @@ from backend.reasoning.engine import PizzaReasoningEngine
 
 router = APIRouter(prefix="/api/reasoning", tags=["reasoning"])
 
-# 엔진은 앱 시작 시 한 번만 초기화 (온톨로지 로딩 비용 절감)
-_engine: PizzaReasoningEngine | None = None
-
-
-def get_engine() -> PizzaReasoningEngine:
-    global _engine
-    if _engine is None:
-        _engine = PizzaReasoningEngine()
-    return _engine
-
 
 @router.post("/classify", response_model=ClassifyResponse)
-def classify_pizza(request: ClassifyRequest):
+def classify_pizza(
+    request: ClassifyRequest,
+    lang: str = Query("en", pattern="^(en|ko)$"),
+    engine: PizzaReasoningEngine = Depends(get_engine),
+):
     """
     피자 분류 추론 API.
 
     토핑 목록을 받아서 OWL 추론기를 실행하고,
     채식/매운맛/알러겐 등의 분류 결과를 반환한다.
     """
-    engine = get_engine()
-
     try:
-        result = engine.classify_pizza(request.toppings)
+        result = engine.classify_pizza(request.toppings, lang=lang)
         return ClassifyResponse(**result)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
@@ -51,21 +44,17 @@ def classify_pizza(request: ClassifyRequest):
 
 
 @router.post("/contradictions", response_model=ContradictionResponse)
-def detect_contradictions(request: ContradictionRequest):
+def detect_contradictions(
+    request: ContradictionRequest,
+    lang: str = Query("en", pattern="^(en|ko)$"),
+    engine: PizzaReasoningEngine = Depends(get_engine),
+):
     """
     모순 감지 API.
 
     사용자의 토핑 선택과 선호도(매운맛 제외, 채식 등)를 비교하여
     모순이 있는지 감지한다.
-
-    예시 요청:
-    {
-        "toppings": ["JalapenoPepperTopping"],
-        "exclude_spicy": true
-    }
-    → 할라피뇨는 Hot 매운맛이므로, "매운 거 빼주세요" 요청과 모순됨
     """
-    engine = get_engine()
     detector = ContradictionDetector(engine)
 
     preference = UserPreference(

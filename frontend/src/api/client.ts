@@ -10,32 +10,33 @@ import type {
   UserPreference,
 } from "../types";
 
-const API_BASE = "http://localhost:8001/api";
+const API_BASE = import.meta.env.VITE_API_BASE ?? "/api";
 
 async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
   const res = await fetch(url, options);
   if (!res.ok) {
     const detail = await res.text();
-    throw new Error(`API 오류 (${res.status}): ${detail}`);
+    throw new Error(`API error (${res.status}): ${detail}`);
   }
   return res.json();
 }
 
 /** 토핑 계층 구조 조회 */
-export async function getToppings(): Promise<ToppingHierarchy> {
-  return fetchJson(`${API_BASE}/toppings`);
+export async function getToppings(lang: string = "en"): Promise<ToppingHierarchy> {
+  return fetchJson(`${API_BASE}/toppings?lang=${lang}`);
 }
 
 /** 이름 있는 피자 목록 조회 */
-export async function getNamedPizzas(): Promise<NamedPizza[]> {
-  return fetchJson(`${API_BASE}/pizzas/named`);
+export async function getNamedPizzas(lang: string = "en"): Promise<NamedPizza[]> {
+  return fetchJson(`${API_BASE}/pizzas/named?lang=${lang}`);
 }
 
 /** 피자 분류 추론 */
 export async function classifyPizza(
-  toppings: string[]
+  toppings: string[],
+  lang: string = "en"
 ): Promise<ClassifyResult> {
-  return fetchJson(`${API_BASE}/reasoning/classify`, {
+  return fetchJson(`${API_BASE}/reasoning/classify?lang=${lang}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ toppings }),
@@ -45,9 +46,10 @@ export async function classifyPizza(
 /** 모순 감지 */
 export async function detectContradictions(
   toppings: string[],
-  preference: UserPreference
+  preference: UserPreference,
+  lang: string = "en"
 ): Promise<ContradictionResult> {
-  return fetchJson(`${API_BASE}/reasoning/contradictions`, {
+  return fetchJson(`${API_BASE}/reasoning/contradictions?lang=${lang}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({

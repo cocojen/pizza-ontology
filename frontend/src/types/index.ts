@@ -14,6 +14,14 @@ export interface ToppingCategory {
 
 export type ToppingHierarchy = Record<string, ToppingCategory>;
 
+// --- RDF 트리플 타입 ---
+
+export interface RdfTriple {
+  subject: string;
+  predicate: string;
+  object: string;
+}
+
 // --- 추론 결과 타입 ---
 
 export interface AllergenInfo {
@@ -39,6 +47,8 @@ export interface ClassifyResult {
   inferredTypes: string[];
   toppings: { name: string; label: string; spiciness: string }[];
   trace: TraceStep[];
+  assertedTriples: RdfTriple[];
+  inferredTriples: RdfTriple[];
 }
 
 // --- 모순 감지 타입 ---

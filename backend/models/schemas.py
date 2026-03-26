@@ -47,6 +47,12 @@ class TraceStep(BaseModel):
     concept: str
 
 
+class RdfTriple(BaseModel):
+    subject: str
+    predicate: str
+    object: str
+
+
 class ClassifyResponse(BaseModel):
     isVegetarian: bool
     isSpicy: bool
@@ -56,6 +62,8 @@ class ClassifyResponse(BaseModel):
     inferredTypes: list[str]
     toppings: list[dict]
     trace: list[TraceStep] = []
+    assertedTriples: list[RdfTriple] = []
+    inferredTriples: list[RdfTriple] = []
 
 
 class ContradictionInfo(BaseModel):

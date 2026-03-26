@@ -12,12 +12,14 @@ import type {
   ContradictionResult,
   UserPreference,
 } from "../types";
+import type { Lang } from "../i18n";
 
 const DEBOUNCE_MS = 400;
 
 export function useReasoning(
   selectedToppings: string[],
-  preference: UserPreference
+  preference: UserPreference,
+  lang: Lang
 ) {
   const [classifyResult, setClassifyResult] = useState<ClassifyResult | null>(
     null
@@ -27,7 +29,7 @@ export function useReasoning(
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const timerRef = useRef<ReturnType<typeof setTimeout>>();
+  const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const runReasoning = useCallback(async () => {
     if (selectedToppings.length === 0) {
@@ -41,17 +43,18 @@ export function useReasoning(
 
     try {
       const [classify, contradictions] = await Promise.all([
-        classifyPizza(selectedToppings),
-        detectContradictions(selectedToppings, preference),
+        classifyPizza(selectedToppings, lang),
+        detectContradictions(selectedToppings, preference, lang),
       ]);
       setClassifyResult(classify);
       setContradictionResult(contradictions);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "추론 실패");
+      const fallbackMsg = lang === "ko" ? "추론 실패" : "Reasoning failed";
+      setError(e instanceof Error ? e.message : fallbackMsg);
     } finally {
       setLoading(false);
     }
-  }, [selectedToppings, preference]);
+  }, [selectedToppings, preference, lang]);
 
   useEffect(() => {
     clearTimeout(timerRef.current);

@@ -17,6 +17,11 @@
 from dataclasses import dataclass, field
 from enum import Enum
 
+from backend.reasoning.constants import (
+    ALLERGEN_LABELS,
+    FISH_CATEGORIES,
+    MEAT_CATEGORIES,
+)
 from backend.reasoning.engine import PizzaReasoningEngine
 
 
@@ -56,10 +61,6 @@ class ContradictionDetector:
     2. 채식 모순: "채식으로" + 고기/생선 토핑 추가
     3. 알러겐 모순: "유제품 알러지 있어요" + 모짜렐라 추가
     """
-
-    # 고기/생선 토핑 카테고리 (온톨로지에서 조회 가능하지만 캐싱)
-    MEAT_CATEGORIES = {"MeatTopping"}
-    FISH_CATEGORIES = {"FishTopping"}
 
     def __init__(self, engine: PizzaReasoningEngine):
         self.engine = engine
@@ -128,7 +129,7 @@ class ContradictionDetector:
         ancestors = {a.name for a in cls.ancestors() if hasattr(a, "name")}
         label = self.engine._get_label(cls)
 
-        if ancestors & self.MEAT_CATEGORIES:
+        if ancestors & MEAT_CATEGORIES:
             return [Contradiction(
                 type=ContradictionType.VEGETARIAN,
                 message=f"'{topping_name}' is a meat topping, incompatible with vegetarian request",
@@ -137,7 +138,7 @@ class ContradictionDetector:
                 detail="Classified as: MeatTopping",
             )]
 
-        if ancestors & self.FISH_CATEGORIES:
+        if ancestors & FISH_CATEGORIES:
             return [Contradiction(
                 type=ContradictionType.VEGETARIAN,
                 message=f"'{topping_name}' is a fish/seafood topping, incompatible with vegetarian request",
@@ -163,18 +164,9 @@ class ContradictionDetector:
         label = self.engine._get_label(cls)
         contradictions = []
 
-        allergen_labels = {
-            "gluten": "글루텐",
-            "dairy": "유제품",
-            "nut": "견과류",
-            "shellfish": "갑각류",
-            "fish": "생선",
-            "nightshade": "가지과",
-        }
-
         for allergen_name in allergens:
             if allergen_name in exclusions:
-                allergen_label = allergen_labels.get(allergen_name, allergen_name)
+                allergen_label = ALLERGEN_LABELS.get(allergen_name, allergen_name)
                 contradictions.append(Contradiction(
                     type=ContradictionType.ALLERGEN,
                     message=f"'{topping_name}' contains {allergen_name} allergen, which you want to avoid",

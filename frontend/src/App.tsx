@@ -1,20 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, Fragment } from "react";
 import { getToppings } from "./api/client";
 import { useReasoning } from "./hooks/useReasoning";
+import { useI18n } from "./i18n";
+import type { Lang } from "./i18n";
+import RdfGraph from "./components/RdfGraph";
 import type { ToppingHierarchy, UserPreference } from "./types";
 import "./App.css";
-
-const CATEGORY_EMOJI: Record<string, string> = {
-  CheeseTopping: "🧀",
-  MeatTopping: "🥩",
-  FishTopping: "🐟",
-  VegetableTopping: "🥦",
-  PepperTopping: "🌶️",
-  NutTopping: "🥜",
-  HerbSpiceTopping: "🌿",
-  SauceTopping: "💧",
-  FruitTopping: "🍍",
-};
 
 const SPICINESS_COLOR: Record<string, string> = {
   Mild: "#4caf50",
@@ -22,24 +13,13 @@ const SPICINESS_COLOR: Record<string, string> = {
   Hot: "#f44336",
 };
 
-const ALLERGEN_EMOJI: Record<string, string> = {
-  GlutenAllergen: "🌾",
-  DairyAllergen: "🧀",
-  NutAllergen: "🥜",
-  ShellfishAllergen: "🦐",
-  FishAllergen: "🐟",
-  NightshadeAllergen: "🍅",
-};
+const ALLERGEN_OPTION_IDS = [
+  "dairy", "nut", "fish", "shellfish", "nightshade",
+] as const;
 
-const ALLERGEN_OPTIONS = [
-  { id: "dairy", label: "🧀 유제품" },
-  { id: "nut", label: "🥜 견과류" },
-  { id: "fish", label: "🐟 생선" },
-  { id: "shellfish", label: "🦐 갑각류" },
-  { id: "nightshade", label: "🍅 가지과" },
-];
 
 function App() {
+  const { lang, setLang, t } = useI18n();
   const [hierarchy, setHierarchy] = useState<ToppingHierarchy>({});
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [preference, setPreference] = useState<UserPreference>({
@@ -48,18 +28,20 @@ function App() {
     allergenExclusions: [],
   });
   const [initError, setInitError] = useState<string | null>(null);
+  const [rdfOpen, setRdfOpen] = useState(true);
 
   const selectedArray = useMemo(() => Array.from(selected), [selected]);
   const { classifyResult, contradictionResult, loading, error } = useReasoning(
     selectedArray,
-    preference
+    preference,
+    lang
   );
 
   useEffect(() => {
-    getToppings()
+    getToppings(lang)
       .then(setHierarchy)
       .catch((e) => setInitError(e.message));
-  }, []);
+  }, [lang]);
 
   const toggleTopping = useCallback((name: string) => {
     setSelected((prev) => {
@@ -78,11 +60,11 @@ function App() {
   if (initError) {
     return (
       <div className="error-screen">
-        <h2>❌ API 연결 실패</h2>
+        <h2>{t("apiError")}</h2>
         <p>{initError}</p>
         <p>
-          백엔드 서버를 먼저 실행해주세요:{" "}
-          <code>uv run uvicorn backend.main:app --port 8001 --reload</code>
+          {t("apiErrorMsg")}{" "}
+          <code>uv run uvicorn backend.main:app --reload</code>
         </p>
       </div>
     );
@@ -91,22 +73,35 @@ function App() {
   return (
     <div className="app">
       <header className="header">
-        <h1>🍕 Pizza Ontology Reasoner</h1>
-        <p className="subtitle">
-          OWL 온톨로지 기반 피자 추론 학습 도구 — 채식 분류, 알러지 추론, 모순 감지
-        </p>
+        <div className="header-top">
+          <h1>{t("title")}</h1>
+          <div className="lang-switcher">
+            <button
+              className={`lang-btn ${lang === "en" ? "active" : ""}`}
+              onClick={() => setLang("en")}
+            >
+              ENG
+            </button>
+            <button
+              className={`lang-btn ${lang === "ko" ? "active" : ""}`}
+              onClick={() => setLang("ko")}
+            >
+              KOR
+            </button>
+          </div>
+        </div>
+        <p className="subtitle">{t("subtitle")}</p>
       </header>
 
       <div className="main-layout">
-        {/* 왼쪽: 토핑 선택 */}
         <section className="panel topping-panel">
           <div className="panel-header">
-            <h2>📋 토핑 선택</h2>
-            <button className="btn-clear" onClick={clearAll}>초기화</button>
+            <h2>{t("toppingSelection")}</h2>
+            <button className="btn-clear" onClick={clearAll}>{t("reset")}</button>
           </div>
 
           <div className="preference-section">
-            <h3>⚙️ 주문 선호도</h3>
+            <h3>{t("preferences")}</h3>
             <label className="checkbox-label">
               <input
                 type="checkbox"
@@ -115,7 +110,7 @@ function App() {
                   setPreference((p) => ({ ...p, excludeSpicy: e.target.checked }))
                 }
               />
-              🌶️ 매운 거 빼주세요
+              {t("noSpicy")}
             </label>
             <label className="checkbox-label">
               <input
@@ -125,26 +120,26 @@ function App() {
                   setPreference((p) => ({ ...p, vegetarian: e.target.checked }))
                 }
               />
-              🌱 채식으로 해주세요
+              {t("vegetarianOption")}
             </label>
 
             <div className="allergen-exclusions">
-              <span className="allergen-title">⚠️ 알러지 제외:</span>
-              {ALLERGEN_OPTIONS.map((opt) => (
-                <label key={opt.id} className="checkbox-label small">
+              <span className="allergen-title">{t("allergenExclusions")}</span>
+              {ALLERGEN_OPTION_IDS.map((id) => (
+                <label key={id} className="checkbox-label small">
                   <input
                     type="checkbox"
-                    checked={preference.allergenExclusions.includes(opt.id)}
+                    checked={preference.allergenExclusions.includes(id)}
                     onChange={(e) => {
                       setPreference((p) => ({
                         ...p,
                         allergenExclusions: e.target.checked
-                          ? [...p.allergenExclusions, opt.id]
-                          : p.allergenExclusions.filter((a) => a !== opt.id),
+                          ? [...p.allergenExclusions, id]
+                          : p.allergenExclusions.filter((a) => a !== id),
                       }));
                     }}
                   />
-                  {opt.label}
+                  {t(id)}
                 </label>
               ))}
             </div>
@@ -152,21 +147,19 @@ function App() {
 
           {Object.entries(hierarchy).map(([catName, catInfo]) => (
             <div key={catName} className="topping-category">
-              <h3>
-                {CATEGORY_EMOJI[catName] || "🍽️"} {catInfo.label}
-              </h3>
+              <h3>{catInfo.label}</h3>
               <div className="topping-grid">
-                {catInfo.toppings.map((t) => (
+                {catInfo.toppings.map((tp) => (
                   <button
-                    key={t.name}
-                    className={`topping-chip ${selected.has(t.name) ? "selected" : ""}`}
-                    onClick={() => toggleTopping(t.name)}
+                    key={tp.name}
+                    className={`topping-chip ${selected.has(tp.name) ? "selected" : ""}`}
+                    onClick={() => toggleTopping(tp.name)}
                   >
-                    <span className="topping-name">{t.label}</span>
+                    <span className="topping-name">{tp.label}</span>
                     <span
                       className="spiciness-dot"
-                      style={{ backgroundColor: SPICINESS_COLOR[t.spiciness] || "#999" }}
-                      title={`매운맛: ${t.spiciness}`}
+                      style={{ backgroundColor: SPICINESS_COLOR[tp.spiciness] || "#999" }}
+                      title={`${t("spiciness")}: ${tp.spiciness}`}
                     />
                   </button>
                 ))}
@@ -175,27 +168,28 @@ function App() {
           ))}
         </section>
 
-        {/* 오른쪽: 추론 결과 */}
         <section className="panel result-panel">
-          <h2>🧠 추론 결과</h2>
+          <h2>{t("reasoningResults")}</h2>
 
-          {loading && <div className="loading">⏳ 추론 중...</div>}
+          {loading && <div className="loading">{t("inferring")}</div>}
           {error && <div className="error-msg">{error}</div>}
 
           {contradictionResult?.hasContradictions && (
             <div className="contradiction-section">
-              <h3>🚨 모순 감지!</h3>
+              <h3>{t("contradictionDetected")}</h3>
               <p className="contradiction-explain">
-                온톨로지 추론을 통해 주문 요청에서 모순이 발견되었습니다.
+                {t("contradictionExplain")}
               </p>
               {contradictionResult.contradictions.map((c, i) => (
                 <div key={i} className={`contradiction-card ${c.type}`}>
                   <div className="contradiction-type">
-                    {c.type === "spiciness" && "🌶️ 매운맛 모순"}
-                    {c.type === "vegetarian" && "🌱 채식 모순"}
-                    {c.type === "allergen" && "⚠️ 알러지 모순"}
+                    {c.type === "spiciness" && t("spicinessContradiction")}
+                    {c.type === "vegetarian" && t("vegetarianContradiction")}
+                    {c.type === "allergen" && t("allergenContradiction")}
                   </div>
-                  <p className="contradiction-msg">{c.messageKo}</p>
+                  <p className="contradiction-msg">
+                    {lang === "ko" ? c.messageKo : c.message}
+                  </p>
                   <p className="contradiction-detail">{c.detail}</p>
                 </div>
               ))}
@@ -206,41 +200,55 @@ function App() {
             <>
               <div className="badges">
                 {classifyResult.isVegetarian && (
-                  <span className="badge vegetarian">🌱 채식 피자</span>
+                  <span className="badge vegetarian">{t("vegetarianPizza")}</span>
                 )}
                 {classifyResult.isSpicy && (
-                  <span className="badge spicy">🔥 매운 피자</span>
+                  <span className="badge spicy">{t("spicyPizza")}</span>
                 )}
                 {classifyResult.isCheesy && (
-                  <span className="badge cheesy">🧀 치즈 피자</span>
+                  <span className="badge cheesy">{t("cheesyPizza")}</span>
                 )}
                 {classifyResult.isMeaty && (
-                  <span className="badge meaty">🥩 고기 피자</span>
+                  <span className="badge meaty">{t("meatyPizza")}</span>
                 )}
               </div>
 
               {classifyResult.inferredTypes.length > 0 && (
                 <div className="inferred-section">
-                  <h3>🏷️ 추론된 타입</h3>
+                  <h3>{t("inferredTypes")}</h3>
                   <div className="type-list">
-                    {classifyResult.inferredTypes.map((t) => (
-                      <span key={t} className="type-tag">{t}</span>
+                    {classifyResult.inferredTypes.map((tp) => (
+                      <span key={tp} className="type-tag">{tp}</span>
                     ))}
                   </div>
                 </div>
               )}
 
+              {classifyResult.assertedTriples && classifyResult.assertedTriples.length > 0 && (
+                <div className="rdf-compare-section">
+                  <div className="panel-header">
+                    <h3>{t("rdfGraph")}</h3>
+                    <button className="rdf-toggle" onClick={() => setRdfOpen(!rdfOpen)}>
+                      {rdfOpen ? t("collapse") : t("expand")}
+                    </button>
+                  </div>
+                  {rdfOpen && (
+                    <RdfGraph
+                      assertedTriples={classifyResult.assertedTriples}
+                      inferredTriples={classifyResult.inferredTriples}
+                    />
+                  )}
+                </div>
+              )}
+
               <div className="allergen-section">
-                <h3>⚠️ 알러지 정보</h3>
+                <h3>{t("allergenInfo")}</h3>
                 {classifyResult.allergens.length === 0 ? (
-                  <p className="no-allergen">감지된 알러지 없음</p>
+                  <p className="no-allergen">{t("noAllergens")}</p>
                 ) : (
                   <div className="allergen-list">
                     {classifyResult.allergens.map((a, i) => (
                       <div key={i} className="allergen-card">
-                        <span className="allergen-emoji">
-                          {ALLERGEN_EMOJI[a.name] || "⚠️"}
-                        </span>
                         <div>
                           <strong>{a.label}</strong>
                           <span className="allergen-source"> ← {a.source}</span>
@@ -253,39 +261,94 @@ function App() {
 
               {classifyResult.toppings.length > 0 && (
                 <div className="selected-summary">
-                  <h3>🍕 선택된 토핑</h3>
-                  {classifyResult.toppings.map((t) => (
-                    <div key={t.name} className="summary-topping">
-                      <span>{t.label}</span>
+                  <h3>{t("selectedToppings")}</h3>
+                  {classifyResult.toppings.map((tp) => (
+                    <div key={tp.name} className="summary-topping">
+                      <span>{tp.label}</span>
                       <span
                         className="spiciness-label"
-                        style={{ color: SPICINESS_COLOR[t.spiciness] || "#999" }}
+                        style={{ color: SPICINESS_COLOR[tp.spiciness] || "#999" }}
                       >
-                        {t.spiciness}
+                        {tp.spiciness}
                       </span>
                     </div>
                   ))}
                 </div>
               )}
 
-              {/* 추론 트레이스 */}
               {classifyResult.trace && classifyResult.trace.length > 0 && (
                 <div className="trace-section">
-                  <h3>🔬 추론 과정 (단계별)</h3>
+                  <h3>{t("reasoningTrace")}</h3>
                   <p className="trace-explain">
-                    추론기가 내부적으로 수행한 과정을 단계별로 보여줍니다.
+                    {t("traceExplain")}
                   </p>
-                  {classifyResult.trace.map((t) => (
-                    <div key={t.step} className="trace-step">
-                      <div className="trace-header">
-                        <span className="trace-number">Step {t.step}</span>
-                        <span className="trace-title">{t.title}</span>
-                        <span className="trace-concept">{t.concept}</span>
-                      </div>
-                      <p className="trace-description">{t.description}</p>
-                      <pre className="trace-detail">{t.detail}</pre>
-                    </div>
-                  ))}
+                  <div className="trace-timeline">
+                    {classifyResult.trace.map((step) => {
+                      const stepColor =
+                        step.step <= 3 ? "#1e88e5" :
+                        step.step === 4 ? "#757575" :
+                        step.step === 5 ? "#7b1fa2" :
+                        "#4caf50";
+
+                      return (
+                        <div key={step.step} className="trace-timeline-item">
+                          <div className="trace-timeline-rail">
+                            <span
+                              className="trace-timeline-dot"
+                              style={{ background: stepColor, boxShadow: `0 0 0 3px ${stepColor}33` }}
+                            >
+                              {step.step}
+                            </span>
+                            {step.step < classifyResult.trace.length && (
+                              <span className="trace-timeline-line" />
+                            )}
+                          </div>
+                          <div
+                            className="trace-timeline-content"
+                            style={{ borderLeftColor: stepColor }}
+                          >
+                            <div className="trace-header">
+                              <span className="trace-title">{step.title}</span>
+                              <span
+                                className="trace-concept"
+                                style={{
+                                  background: `${stepColor}18`,
+                                  color: stepColor,
+                                }}
+                              >
+                                {step.concept}
+                              </span>
+                            </div>
+                            <p className="trace-description">{step.description}</p>
+                            {step.detail && (
+                              <details className="trace-details-toggle">
+                                <summary style={{ color: stepColor }}>{t("details")}</summary>
+                                <div className="trace-detail-parsed">
+                                  {step.detail.split("\n").map((line, li) => {
+                                    const isSuccess = line.includes("\u2705");
+                                    const isFail = line.includes("\u274C");
+                                    const lineClass = isSuccess
+                                      ? "trace-line-success"
+                                      : isFail
+                                      ? "trace-line-fail"
+                                      : "";
+                                    return (
+                                      <Fragment key={li}>
+                                        <span className={`trace-detail-line ${lineClass}`}>
+                                          {line}
+                                        </span>
+                                        {"\n"}
+                                      </Fragment>
+                                    );
+                                  })}
+                                </div>
+                              </details>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
             </>
@@ -293,15 +356,15 @@ function App() {
 
           {selected.size === 0 && !loading && (
             <div className="empty-state">
-              <p>👈 왼쪽에서 토핑을 선택하면 추론 결과가 여기에 표시됩니다</p>
+              <p>{t("emptyState")}</p>
               <div className="how-it-works">
-                <h4>💡 어떻게 동작하나요?</h4>
+                <h4>{t("howItWorks")}</h4>
                 <ol>
-                  <li>토핑을 선택하면 OWL 온톨로지에 피자 인스턴스가 생성됩니다</li>
-                  <li>Pellet 추론기가 클래스 공리를 분석합니다</li>
-                  <li>채식/매운맛/치즈 피자 등으로 자동 분류됩니다</li>
-                  <li>토핑 계층에서 알러지 위험이 추론됩니다</li>
-                  <li>선호도와 선택의 모순이 감지됩니다</li>
+                  <li>{t("step1")}</li>
+                  <li>{t("step2")}</li>
+                  <li>{t("step3")}</li>
+                  <li>{t("step4")}</li>
+                  <li>{t("step5")}</li>
                 </ol>
               </div>
             </div>
