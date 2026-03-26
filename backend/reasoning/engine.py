@@ -12,6 +12,7 @@ HermiT 추론기를 실행하는 핵심 모듈.
 """
 
 import os
+import re
 import tempfile
 from pathlib import Path
 
@@ -499,7 +500,6 @@ class PizzaReasoningEngine:
     def _humanize_class_name(name: str) -> str:
         """CamelCase 클래스명을 사람이 읽기 쉬운 형태로 변환.
         예: MozzarellaTopping → Mozzarella, DeepPanBase → Deep Pan"""
-        import re
         # 접미사 제거
         for suffix in ("Topping", "Base", "Pizza"):
             if name.endswith(suffix) and name != suffix:

@@ -3,6 +3,7 @@ import {
   useContext,
   useState,
   useCallback,
+  useMemo,
   type ReactNode,
 } from "react";
 import translations, { type Lang, type TranslationKey } from "./translations";
@@ -35,8 +36,10 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     [lang]
   );
 
+  const contextValue = useMemo(() => ({ lang, setLang, t }), [lang, setLang, t]);
+
   return (
-    <LanguageContext.Provider value={{ lang, setLang, t }}>
+    <LanguageContext.Provider value={contextValue}>
       {children}
     </LanguageContext.Provider>
   );

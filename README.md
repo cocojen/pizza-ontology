@@ -72,32 +72,12 @@ uv run pytest backend/tests/ -v
 6. **Open World Assumption** — what is not stated is unknown, not false
 7. **Closure Axiom** — must explicitly state "only these toppings exist" for vegetarian reasoning to work
 
-## Project Structure
 
-```
-pizza-ontology/
-├── ontology/pizza.ttl          # Main ontology (classes, properties, axioms)
-├── backend/
-│   ├── main.py                 # FastAPI server
-│   ├── config.py               # Configuration (paths, CORS)
-│   ├── dependencies.py         # FastAPI dependency injection
-│   ├── reasoning/
-│   │   ├── engine.py           # Core reasoning engine (owlready2)
-│   │   ├── contradiction_detector.py  # Contradiction detector
-│   │   ├── constants.py        # Ontology constants (class names, allergen map)
-│   │   └── i18n.py             # Backend i18n (trace texts, allergen labels)
-│   ├── models/schemas.py       # Pydantic schemas
-│   ├── routers/                # API endpoints
-│   └── tests/                  # pytest tests
-├── frontend/
-│   └── src/
-│       ├── i18n/               # Frontend i18n (translations, context)
-│       ├── components/         # React components
-│       ├── hooks/              # Custom hooks
-│       └── api/                # API client
-├── Dockerfile                  # Backend Docker image
-└── docker-compose.yml          # One-click deployment
-```
+## Screenshots
+
+| Main UI | RDF Graph | Reasoning Details |
+|---------|-----------|-------------------|
+| <img src="docs/screenshot-main-ui.png" width="280"> | <img src="docs/screenshot-rdf-graph.png" width="280"> | <img src="docs/screenshot-reasoning-details.png" width="280"> |
 
 ## License
 
@@ -180,6 +160,12 @@ uv run pytest backend/tests/ -v
 5. **Disjoint Classes** — 고기 토핑이면서 동시에 채소 토핑일 수 없음
 6. **Open World Assumption** — 명시하지 않은 것은 "모른다"
 7. **Closure Axiom** — "이 토핑들만 있다"를 명시해야 채식 추론이 동작
+
+## 스크린샷
+
+| 메인 UI | RDF 그래프 | 추론 상세 |
+|---------|-----------|----------|
+| <img src="docs/screenshot-main-ui.png" width="280"> | <img src="docs/screenshot-rdf-graph.png" width="280"> | <img src="docs/screenshot-reasoning-details.png" width="280"> |
 
 ## 라이선스
 

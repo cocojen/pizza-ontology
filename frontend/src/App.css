@@ -190,6 +190,30 @@ body {
   margin-bottom: 4px;
 }
 
+/* === 추론 버튼 === */
+.btn-classify {
+  width: 100%;
+  padding: 12px;
+  margin-bottom: 12px;
+  border: none;
+  border-radius: 8px;
+  background: var(--accent);
+  color: white;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s, opacity 0.15s;
+}
+
+.btn-classify:hover:not(:disabled) {
+  background: #b71c1c;
+}
+
+.btn-classify:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 /* === 토핑 카테고리 === */
 .topping-category {
   margin-bottom: 8px;

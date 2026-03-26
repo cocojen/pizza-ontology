@@ -1,11 +1,11 @@
 /**
  * 추론 API 커스텀 훅
  *
- * 토핑 선택이 바뀔 때마다 디바운스로 API를 호출하여
- * 분류 결과와 모순 감지 결과를 실시간으로 가져온다.
+ * "피자 추론하기" 버튼 클릭 시 수동으로 API를 호출하여
+ * 분류 결과와 모순 감지 결과를 가져온다.
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { classifyPizza, detectContradictions } from "../api/client";
 import type {
   ClassifyResult,
@@ -13,8 +13,6 @@ import type {
   UserPreference,
 } from "../types";
 import type { Lang } from "../i18n";
-
-const DEBOUNCE_MS = 400;
 
 export function useReasoning(
   selectedToppings: string[],
@@ -28,8 +26,6 @@ export function useReasoning(
     useState<ContradictionResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const runReasoning = useCallback(async () => {
     if (selectedToppings.length === 0) {
@@ -56,11 +52,5 @@ export function useReasoning(
     }
   }, [selectedToppings, preference, lang]);
 
-  useEffect(() => {
-    clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(runReasoning, DEBOUNCE_MS);
-    return () => clearTimeout(timerRef.current);
-  }, [runReasoning]);
-
-  return { classifyResult, contradictionResult, loading, error };
+  return { classifyResult, contradictionResult, loading, error, runReasoning };
 }

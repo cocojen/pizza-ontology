@@ -31,11 +31,8 @@ function App() {
   const [rdfOpen, setRdfOpen] = useState(true);
 
   const selectedArray = useMemo(() => Array.from(selected), [selected]);
-  const { classifyResult, contradictionResult, loading, error } = useReasoning(
-    selectedArray,
-    preference,
-    lang
-  );
+  const { classifyResult, contradictionResult, loading, error, runReasoning } =
+    useReasoning(selectedArray, preference, lang);
 
   useEffect(() => {
     getToppings(lang)
@@ -144,6 +141,14 @@ function App() {
               ))}
             </div>
           </div>
+
+          <button
+            className="btn-classify"
+            disabled={selected.size === 0 || loading}
+            onClick={runReasoning}
+          >
+            {loading ? t("inferring") : t("classifyButton")}
+          </button>
 
           {Object.entries(hierarchy).map(([catName, catInfo]) => (
             <div key={catName} className="topping-category">

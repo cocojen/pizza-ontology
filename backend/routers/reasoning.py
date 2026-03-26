@@ -39,7 +39,7 @@ def classify_pizza(
     except Exception as e:
         raise HTTPException(
             status_code=500,
-            detail=f"Reasoning failed: {str(e)}",
+            detail="Reasoning failed",
         )
 
 

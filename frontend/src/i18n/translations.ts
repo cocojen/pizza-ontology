@@ -71,6 +71,9 @@ const translations = {
     step4: "Allergen risks are inferred from the topping hierarchy",
     step5: "Contradictions between preferences and selections are detected",
 
+    // 추론 버튼
+    classifyButton: "Classify Pizza",
+
     // 에러
     apiError: "API Connection Failed",
     apiErrorMsg: "Please start the backend server first:",
@@ -145,6 +148,9 @@ const translations = {
     step3: "채식/매운맛/치즈 피자 등으로 자동 분류됩니다",
     step4: "토핑 계층에서 알러지 위험이 추론됩니다",
     step5: "선호도와 선택의 모순이 감지됩니다",
+
+    // 추론 버튼
+    classifyButton: "피자 추론하기",
 
     // 에러
     apiError: "API 연결 실패",
